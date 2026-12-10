@@ -4,6 +4,9 @@ from google import genai
 from google.genai import types
 from google.genai import errors
 
+class EmptyReplyError(Exception):
+    """Raised when the model returns no text"""
+
 
 SYSTEM_PROMPT = "You are a friendly study buddy for a CSE student. Keep answers short."
 MAX_TURNS = 10
@@ -45,7 +48,7 @@ def ask_llm(client: genai.Client, model: str, history) -> str:
             system_instruction=SYSTEM_PROMPT, temperature=TEMPERATURE))
     
     if not response.text:
-        return "No Reply!"
+        raise EmptyReplyError("Model returned no text")
 
     return response.text
 
@@ -64,24 +67,23 @@ def trim_history(history: list[types.Content], max_turns: int) -> list[types.Con
     trimmed_history = history[-retain_messages:]
     return trimmed_history
 
-def handle_command(text: str, history: list[types.Content]) -> bool:
+def handle_command(text: str, history: list[types.Content]) -> str:
     command = text.strip().lower()
 
     if command == "/exit":
-        print("Goodbye!")
-        raise SystemExit()
+        return "exit"
     
     if command == "/reset":
         history.clear()
         # history = [] does not work here. It simply makes local history variable point to empty list.
         print("Memory Cleared!")
-        return True
+        return "handled"
     
     if command.startswith("/"):
         print("Unknown Command. Try /exit or /reset.")
-        return True
+        return "handled"
     
-    return False
+    return "not_command"
 
 def main() -> None:
     gemini_api_key, gemini_model = load_config()
@@ -95,7 +97,6 @@ def main() -> None:
             user_text = input("You: ")
         except (KeyboardInterrupt, EOFError):
             print()
-            print("Goodbye. Exiting...")
             break
         
         user_text = user_text.strip()
@@ -103,16 +104,20 @@ def main() -> None:
         if not user_text:
             continue
 
-        if handle_command(user_text, history):
+        command_result = handle_command(user_text, history)
+        if command_result == "exit":
+            break
+        elif command_result == "handled":
             continue
+
 
         query = make_user_message(user_text)
         history.append(query)
 
         try:
             response_text = ask_llm(client, gemini_model, history)
-        except (errors.APIError) as e:
-            print("Couldn't reach Gemini at the moment. Please try again in a minute.")
+        except (errors.APIError, EmptyReplyError):
+            print("Didn't get a reply from Gemini at the moment. Please try again in a minute.")
             history.pop()
             continue
 
@@ -122,6 +127,8 @@ def main() -> None:
         print("Bot:", response_text)
 
         history = trim_history(history, MAX_TURNS)
+
+    print("Goodbye!")
 
 if __name__ == "__main__":
     main()
