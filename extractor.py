@@ -1,5 +1,6 @@
 import sys
 import os
+import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types, errors
@@ -106,7 +107,16 @@ def extract(client, model: str, posting_text: str) -> JobPosting | None:
     for attempt in range(1, MAX_ATTEMPTS+1):
         print("Attempt No.: ", attempt, "/", MAX_ATTEMPTS)
 
-        response = call_llm(client, model, contents)
+        try:
+            response = call_llm(client, model, contents)
+        except errors.APIError as e:
+            if e.code == 429 or e.code >= (500):
+                wait = 2 ** (attempt - 1)
+                print(f"API error {e.code}, retrying in {wait}s...")
+                time.sleep(wait)
+                continue
+            print(f"  API error {e.code}: {e.message}. Not retrying.")
+            return None
 
         try:
             return parse_posting(response)
