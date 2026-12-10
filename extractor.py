@@ -6,13 +6,13 @@ from google import genai
 from google.genai import types, errors
 from pydantic import BaseModel, ValidationError, Field, ConfigDict
 
-
 MAX_ATTEMPTS = 3
 TEMPERATURE = 0.0
 
 # All allowed Types on left of Equals Sign.
 # Default makes a field optional.
 # Coercion is convenient, but it can hide sloppy data. If you need exact types, use strict mode: ConfigDict(strict=True).
+
 class JobPosting(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     company: str = Field(min_length=1)
@@ -22,24 +22,13 @@ class JobPosting(BaseModel):
     stipend_per_month: int | None = Field(ge=0, default=None)
     skills: list[str] = []
 
+# The rule is: handle an error where you can actually act on it. parse_posting can't fix anything. extract can (it retries with the message), so the error travels up to it.
 
-# ---------------------------------------------------------------------------
-# Step 3: parse + validate (no API needed, test this with hand-written JSON)
-# ---------------------------------------------------------------------------
 def parse_posting(raw: str) -> JobPosting:
-    """Turn the model's raw text into a validated JobPosting.
-
-    TODO 2:
-    - One Pydantic call does JSON parsing AND validation. Which one? (Part 3, section 4.)
-    - Do NOT catch ValidationError here. Let it bubble up. (Why? Who needs the error message?)
-    Stretch: if the text is wrapped in ```json ... ``` fences, strip them first.
-    """
-    raise NotImplementedError
+    return JobPosting.model_validate_json(raw)
 
 
-# ---------------------------------------------------------------------------
-# Step 4: the prompt
-# ---------------------------------------------------------------------------
+
 SYSTEM_PROMPT = """TODO 3: write it. Use the 5 parts from Learn part 1:
 role, task, rules, what to do when unsure, output format.
 Then add at least 3 few-shot examples (Learn part 2). Make them DIFFERENT from each other and
