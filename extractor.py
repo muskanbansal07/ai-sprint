@@ -1,37 +1,26 @@
-"""Day 2: Internship posting extractor.
-
-Posting text in -> validated JSON out.
-You write the code. Every TODO has a hint. Delete the hints once you understand them.
-Run: uv run python extractor.py postings/01_clean.txt
-
-Do the TODOs in the order of the build steps in the thread, NOT top to bottom.
-"""
+# Run: uv run python extractor.py postings/01_clean.txt
 
 import sys
-# TODO 0: import what you need as you go: os, time, dotenv's loader, google.genai (+ types,
-#         + errors), and from pydantic: BaseModel, Field, ValidationError.
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types, errors
+from pydantic import BaseModel, ValidationError, Field, ConfigDict
 
-MAX_ATTEMPTS = 3      # why not 10? (think: your free daily quota)
-TEMPERATURE = 0.0     # why 0 here when the chatbot used 0.7? You'll be asked.
 
+MAX_ATTEMPTS = 3
+TEMPERATURE = 0.0
 
-# ---------------------------------------------------------------------------
-# Step 2: the data contract
-# ---------------------------------------------------------------------------
+# All allowed Types on left of Equals Sign.
+# Default makes a field optional.
+# Coercion is convenient, but it can hide sloppy data. If you need exact types, use strict mode: ConfigDict(strict=True).
 class JobPosting(BaseModel):
-    """What we want out of every posting.
-
-    TODO 1: add these fields with the right types:
-    - company: required string, must not be empty     (hint: Field(min_length=...))
-    - role: required string, must not be empty
-    - location: string OR None, default None           (hint: str | None = None)
-    - is_remote: bool
-    - stipend_per_month: int OR None, must be >= 0     (hint: Field(default=None, ge=...))
-    - skills: list of strings, default empty list
-
-    Think: why is stipend `int | None` and not just `int`? What's the difference between
-    "unpaid" (0) and "not mentioned" (None) for the person reading the output?
-    """
+    model_config = ConfigDict(str_strip_whitespace=True)
+    company: str = Field(min_length=1)
+    role: str = Field(min_length=1)
+    location: str | None = None
+    is_remote: bool | None = None
+    stipend_per_month: int | None = Field(ge=0, default=None)
+    skills: list[str] = []
 
 
 # ---------------------------------------------------------------------------
