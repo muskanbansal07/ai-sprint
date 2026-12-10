@@ -132,13 +132,29 @@ def extract(client, model: str, posting_text: str) -> JobPosting | None:
 
 
 def main() -> None:
-    """TODO 7:
-    - Read the file path from sys.argv. If it's missing, print usage and exit with code 1.
-    - Read the file. Empty file -> clear message, don't call the API.
-    - Make the client, call extract(), and print the result as pretty JSON
-      (hint: a Pydantic method gives you JSON with indent=2).
-    """
-    raise NotImplementedError
+    if len(sys.argv) < 2:
+        print("Usage: python extractor.py <posting_file>")
+        sys.exit(1)
+
+    file_path  = sys.argv[1]
+    with open(file_path, encoding="utf-8") as f:
+        text = f.read()
+
+    text = text.strip()
+
+    if not text:
+        print("File is Empty.")
+        sys.exit(1)
+    
+    api_key, model = load_config()
+    client = genai.Client(api_key=api_key)
+    result = extract(client, model, text)
+
+    if not result:
+        print("Execution Failed!")
+        sys.exit(1)
+    
+    print(result.model_dump_json(indent=2))
 
 
 if __name__ == "__main__":
