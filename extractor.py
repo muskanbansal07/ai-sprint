@@ -1,5 +1,3 @@
-# Run: uv run python extractor.py postings/01_clean.txt
-
 import sys
 from dotenv import load_dotenv
 from google import genai
@@ -22,7 +20,7 @@ class JobPosting(BaseModel):
     stipend_per_month: int | None = Field(ge=0, default=None)
     skills: list[str] = []
 
-# The rule is: handle an error where you can actually act on it. parse_posting can't fix anything. extract can (it retries with the message), so the error travels up to it.
+# The rule is to handle an error where you can actually act on it. parse_posting can't fix anything. extract can (it retries with the message), so allow the error to travel up to it.
 
 def parse_posting(raw: str) -> JobPosting:
     return JobPosting.model_validate_json(raw)
@@ -30,6 +28,7 @@ def parse_posting(raw: str) -> JobPosting:
 
 
 SYSTEM_PROMPT = """
+
 Role: You extract details from Internship Job Postings
 
 Task: From every Job Posting, extract the company, location, role, stipend_per_month, is_remote, skills.
@@ -69,18 +68,16 @@ Posting:
 BlackPen is looking for a Social Media intern in Bangalore. Stipend as per norm. Canva and C skills needed.
 Output:
 {"company": "BlackPen", "role": "Social Media Intern", "location": "Bangalore", "is_remote": null, "stipend_per_month": null, "skills": ["Canva", "C"]}
+
 """
 
 
 def wrap_posting(text: str) -> str:
-    """Put the untrusted posting inside <posting> ... </posting> delimiters.
-
-    TODO 4:
-    - Remove any "<posting>" and "</posting>" already inside `text` first. (Why? Open
-      postings/05_injection.txt.)
-    - Return the instruction OUTSIDE the tags and the data INSIDE them.
-    """
-    raise NotImplementedError
+    cleaned_text = text.replace("<posting>", "").replace("</posting>", "")
+    wrapped_text = f""" 
+    Extract the details from this posting. 
+    <posting> {cleaned_text} </posting>"""
+    return wrapped_text
 
 
 # ---------------------------------------------------------------------------
