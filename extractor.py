@@ -1,7 +1,9 @@
 import sys
+import os
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types, errors
+from chatbot import load_config
 from pydantic import BaseModel, ValidationError, Field, ConfigDict
 
 MAX_ATTEMPTS = 3
@@ -80,28 +82,20 @@ def wrap_posting(text: str) -> str:
     return wrapped_text
 
 
-# ---------------------------------------------------------------------------
-# Step 5: one API call
-# ---------------------------------------------------------------------------
-def load_config() -> tuple[str, str]:
-    """Same as Day 1: return (api_key, model_name) from .env, fail fast if missing."""
-    raise NotImplementedError
-
-
 def call_llm(client, model: str, contents: list) -> str:
-    """One generate_content call. Returns the raw text.
-
-    TODO 5:
-    - system_instruction + temperature in the config, like Day 1.
-    - Turn on structured output using JobPosting.model_json_schema().
-      The setting's NAME depends on your google-genai version. Check your version with
-      `uv pip show google-genai`, then find the setting in the official docs:
-      https://ai.google.dev/gemini-api/docs/structured-output
-      Don't copy from a random blog post.
-    - response.text can be None. Raise a clear error instead of returning None.
-    - No try/except here. Error handling lives in extract().
-    """
-    raise NotImplementedError
+    response = client.models.generate_content(
+        model=model, 
+        contents=contents, 
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT, 
+            temperature=TEMPERATURE, 
+            response_mime_type="application/json", 
+            response_json_schema=JobPosting.model_json_schema()))
+    
+    if not response.text:
+        raise RuntimeError("Gemini returned no text (possibly blocked by safety filters).")
+    
+    return response.text
 
 
 # ---------------------------------------------------------------------------
