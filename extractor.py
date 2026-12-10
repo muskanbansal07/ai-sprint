@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types, errors
-from chatbot import load_config
+from chatbot import load_config, make_user_message, make_model_message
 from pydantic import BaseModel, ValidationError, Field, ConfigDict
 
 MAX_ATTEMPTS = 3
@@ -97,26 +97,28 @@ def call_llm(client, model: str, contents: list) -> str:
     
     return response.text
 
+# When we over-constrained the schema, the model invented a stipend 1000× high just to satisfy it, and it passed validation. That's why we should keep constraints minimal and rely on evals for correctness.
 
-# ---------------------------------------------------------------------------
-# Step 6: retries
-# ---------------------------------------------------------------------------
 def extract(client, model: str, posting_text: str) -> JobPosting | None:
-    """Call the model, validate, and retry on bad output. Return None if all attempts fail.
+    wrapped_post = wrap_posting(posting_text)
+    contents = [make_user_message(wrapped_post)]
+    
+    for attempt in range(1, MAX_ATTEMPTS+1):
+        print("Attempt No.: ", attempt, "/", MAX_ATTEMPTS)
 
-    TODO 6: loop at most MAX_ATTEMPTS times (a `for` loop, never `while True`):
-    - Attempt 1 sends just the wrapped posting.
-    - If parse_posting raises ValidationError: append the model's bad reply (role "model")
-      AND a user message containing the error text, then try again.
-      (Hint: str(e) on a ValidationError gives a readable message.)
-    - API errors (hint: google.genai.errors has ClientError and ServerError, both with `.code`):
-        * 429 or 5xx -> wait, then retry. Double the wait each time (1s, 2s, 4s).
-        * any other 4xx -> don't retry. Print a clear message, return None.
-    - Print which attempt you're on, so you can SEE retries happen.
+        response = call_llm(client, model, contents)
 
-    Think: should a 429 retry count toward MAX_ATTEMPTS? Pick one answer and defend it.
-    """
-    raise NotImplementedError
+        try:
+            return parse_posting(response)
+        except ValidationError as e:
+            print("Output cannot be validated.")
+            contents.append(make_model_message(response))
+            contents.append(make_user_message(f"Your last answer failed Validation. Fix these errors and return corrected JSON only: \n{e}"))
+
+    print("All Validation attempts Failed.")
+    return None
+
+        
 
 
 def main() -> None:
