@@ -7,12 +7,16 @@ from google.genai import types, errors
 from chatbot import load_config, make_user_message, make_model_message
 from pydantic import BaseModel, ValidationError, Field, ConfigDict
 
+# My code imports Pydantic directly (uv add pydantic), so it's a direct dependency and belongs in pyproject.toml. Relying on it arriving through google-genai would break if that package ever dropped or changed it."
+
 MAX_ATTEMPTS = 3
 TEMPERATURE = 0.0
+
 
 # All allowed Types on left of Equals Sign.
 # Default makes a field optional.
 # Coercion is convenient, but it can hide sloppy data. If you need exact types, use strict mode: ConfigDict(strict=True).
+
 
 class JobPosting(BaseModel):
     is_job_posting: bool
@@ -26,15 +30,15 @@ class JobPosting(BaseModel):
     
 
 # The rule is to handle an error where you can actually act on it. parse_posting can't fix anything. extract can (it retries with the message), so allow the error to travel up to it.
+# It takes a string of JSON text and gives you back a checked JobPosting object, or raises a ValidationError.
 
 def parse_posting(raw: str) -> JobPosting:
     return JobPosting.model_validate_json(raw)
 
 
-
 SYSTEM_PROMPT = """
 
-Role: You extract details from Internship Job Postings
+Role: You extract details from Internship Job Postings.
 
 Task: From every Job Posting, extract the company, location, role, stipend_per_month, is_remote, skills.
 
@@ -44,7 +48,7 @@ If the text is not an internship or job posting, set is_job_posting to false and
 
 For stipend_per_month: It should be a monthly amount in INR as a whole number. If a range is given pick the lower value. If the yearly stipend is given, divide it by 12. If stipend is Unpaid -> output 0 and if stipend says "As per norms" or is not mentioned -> output null.
 
-For is_remote: It can be true(Fully remote only) or false, when posting doesn't mention it -> output null. If it says Hybrid -> output false.
+For is_remote: It can be true (Fully remote only) or false, when posting doesn't mention it -> output null. If it says Hybrid -> output false.
 
 When Unsure: For any missing or vague value, give null output. location, is_remote, stipend_per_month fields can be null. skills Field can be []. 
 
@@ -78,6 +82,7 @@ Output:
 
 """
 
+# Prepares the untrusted posting text so the model treats it as data to read, not instructions to follow.
 
 def wrap_posting(text: str) -> str:
     cleaned_text = text.replace("<posting>", "").replace("</posting>", "")
@@ -86,6 +91,7 @@ def wrap_posting(text: str) -> str:
     <posting> {cleaned_text} </posting>"""
     return wrapped_text
 
+# It makes one request to Gemini and returns the model's replay as raw text.
 
 def call_llm(client, model: str, contents: list) -> str:
     response = client.models.generate_content(
@@ -103,6 +109,8 @@ def call_llm(client, model: str, contents: list) -> str:
     return response.text
 
 # When we over-constrained the schema, the model invented a stipend 1000× high just to satisfy it, and it passed validation. That's why we should keep constraints minimal and rely on evals for correctness.
+# Extract is the manager of the pipeline. It call the other functions in order and decides what to do when something goes wrong. It returns a JobPosting, or None if it gives up.
+# First Wrap Posting, Put it in User Message Envelope then Use that as Content.
 
 def extract(client, model: str, posting_text: str) -> JobPosting | None:
     wrapped_post = wrap_posting(posting_text)
@@ -132,11 +140,13 @@ def extract(client, model: str, posting_text: str) -> JobPosting | None:
     print("All Validation attempts Failed.")
     return None
 
-        
-
+# sys.argv is the list of words typed after python on the command line. [0] is the script name and [1] onwards are the arguments.
+# e.g. python extractor.py postings/01_clean.txt → ["extractor.py", "postings/01_clean.txt"]. [1] is the file path (here).
+# sys.exit(1) = stop the program right now, and report "I failed" to whoever ran it.
 
 def main() -> None:
     if len(sys.argv) < 2:
+        # It is a help message for the person running the script. It tells them the correct way to use it, when they forgot to give a file.
         print("Usage: python extractor.py <posting_file>")
         sys.exit(1)
 
@@ -161,7 +171,8 @@ def main() -> None:
     if not result.is_job_posting:
         print("This doesn't look like a Job Posting!")
         sys.exit(1)
-    
+
+    # model_dump_json is the reverse of model_validate_json: It turns a JobPosting object back into a JSON string.
     print(result.model_dump_json(indent=2))
 
 
