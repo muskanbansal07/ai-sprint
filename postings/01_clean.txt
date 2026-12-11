@@ -1,0 +1,7 @@
+Backend Engineering Intern - Zomato
+Location: Gurugram (on-site)
+Duration: 6 months
+Stipend: ₹25,000/month
+We're looking for a backend intern comfortable with Python and SQL.
+Experience with REST APIs and Git is a plus.
+Apply by 31 December.
