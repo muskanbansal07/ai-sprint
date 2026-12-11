@@ -1,8 +1,12 @@
 """chatbot as a web API"""
+import sys
+import asyncio
+import logging
 from functools import lru_cache
 
 from google import genai
 from google.genai import types
+from google.genai import errors
 
 from fastapi import FastAPI
 from fastapi import Depends
@@ -14,6 +18,8 @@ from app.config import Settings, get_settings
 from chatbot import SYSTEM_PROMPT, TEMPERATURE, make_user_message, make_model_message
 
 app = FastAPI()
+logger = logging.getLogger(__name__)
+GEMINI_TIMEOUT_SECONDS = 30
 
 @lru_cache
 def get_store() -> SessionStore:
@@ -48,13 +54,27 @@ async def chat(
     history = store.get(session_id=req.session_id)
     history.append(make_user_message(req.message))
 
-    response = await client.aio.models.generate_content(
-        model=settings.gemini_model,
-        contents=history,
-        config=types.GenerateContentConfig(
-            temperature=TEMPERATURE,
-            system_instruction=SYSTEM_PROMPT
-        ))
+    try: 
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model=settings.gemini_model,
+                contents=history,
+                config=types.GenerateContentConfig(
+                    temperature=TEMPERATURE,
+                    system_instruction=SYSTEM_PROMPT
+            )), timeout=GEMINI_TIMEOUT_SECONDS)
+    except TimeoutError:
+        logger.warning("Gemini call timed out after %s s", GEMINI_TIMEOUT_SECONDS)
+        raise HTTPException(504, "Gemini took too long.")
+    except errors.ClientError as e:
+        logger.error("Gemini Client Error: %s", e)
+        if e.code == 429:
+            raise HTTPException(503, "API did not give a response. Try again in a few seconds.")
+        raise HTTPException(500, "Server misconfigured")
+    except errors.ServerError as e:
+        logger.error("AI Service Unavailable: %s", e)
+        raise HTTPException(502, "AI Service Unavailable")
+        
     
     reply = response.text
     if reply is None:
@@ -68,10 +88,11 @@ async def chat(
     )
 
 
-
 @app.delete("/chat/{session_id}")
 def reset_chat(session_id: str, store: SessionStore = Depends(get_store)):
     value = store.reset(session_id=session_id)
     if value:
         return {"status": "ok"}
     raise HTTPException(404, "No session associated with this session id")
+
+
