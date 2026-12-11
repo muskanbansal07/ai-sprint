@@ -1,11 +1,25 @@
 """chatbot as a web API"""
+from functools import lru_cache
+
+from google import genai
+
 from fastapi import FastAPI
+from fastapi import Depends
 from fastapi import HTTPException
+
 from app.models import ChatRequest, ChatResponse
 from app.memory import SessionStore
+from app.config import Settings, get_settings
 
 app = FastAPI()
-store = SessionStore()
+
+@lru_cache
+def get_store() -> SessionStore:
+    return SessionStore()
+
+@lru_cache
+def get_client(settings: Settings = Depends(get_settings)) -> genai.Client:
+    return genai.Client(api_key=settings.gemini_api_key.get_secret_value())
 
 
 @app.get("/")
@@ -20,7 +34,7 @@ def health():
     return {"status": "ok"}
 
 @app.post("/chat")
-def chat(req: ChatRequest) -> ChatResponse:
+def chat(req: ChatRequest, store: SessionStore = Depends(get_store)) -> ChatResponse:
     """Reply to the user's chat message (echo for now)"""
 
     history = store.get(session_id=req.session_id)
@@ -35,7 +49,7 @@ def chat(req: ChatRequest) -> ChatResponse:
 
 
 @app.delete("/chat/{session_id}")
-def reset_chat(session_id: str):
+def reset_chat(session_id: str, store: SessionStore = Depends(get_store)):
     value = store.reset(session_id=session_id)
     if value:
         return {"status": "ok"}
