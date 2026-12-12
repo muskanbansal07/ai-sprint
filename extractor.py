@@ -1,4 +1,5 @@
 import sys
+import re
 import time
 from google import genai
 from google.genai import types, errors
@@ -72,13 +73,13 @@ Output:
 
 """
 
+TAG_PATTERN = re.compile(r"<\s*/?\s*posting\s*>", re.IGNORECASE)
 
 def wrap_posting(text: str) -> str:
-    cleaned_text = text.replace("<posting>", "").replace("</posting>", "")
-    wrapped_text = f""" 
-    Extract the details from this posting. 
-    <posting> {cleaned_text} </posting>"""
-    return wrapped_text
+    cleaned = text
+    while TAG_PATTERN.search(cleaned):
+        cleaned = TAG_PATTERN.sub("", cleaned)
+    return f"Extract the details from this posting: <posting>{cleaned}</posting>"
 
 
 def call_llm(client: genai.Client, model: str, contents: list) -> str:
