@@ -1,4 +1,5 @@
 import sys
+import re
 import time
 from google import genai
 from google.genai import types, errors
@@ -72,13 +73,13 @@ Output:
 
 """
 
+TAG_PATTERN = re.compile(r"<\s*/?\s*posting\s*>", re.IGNORECASE)
 
 def wrap_posting(text: str) -> str:
-    cleaned_text = text.replace("<posting>", "").replace("</posting>", "")
-    wrapped_text = f""" 
-    Extract the details from this posting. 
-    <posting> {cleaned_text} </posting>"""
-    return wrapped_text
+    cleaned = text
+    while TAG_PATTERN.search(cleaned):
+        cleaned = TAG_PATTERN.sub("", cleaned)
+    return f"Extract the details from this posting: <posting>{cleaned}</posting>"
 
 
 def call_llm(client: genai.Client, model: str, contents: list) -> str:
@@ -110,11 +111,15 @@ def extract(client: genai.Client, model: str, posting_text: str) -> JobPosting |
             raw = call_llm(client, model, contents)
         except errors.APIError as e:
             if e.code == 429 or e.code >= (500):
-                wait = 2 ** (attempt - 1)
-                print(f"API error {e.code}, retrying in {wait}s...", file=sys.stderr)
-                time.sleep(wait)
+                if attempt < MAX_ATTEMPTS:
+                    wait = 2 ** (attempt - 1)
+                    print(f"API error {e.code}, retrying in {wait}s...", file=sys.stderr)
+                    time.sleep(wait)
                 continue
             print(f"  API error {e.code}: {e.message}. Not retrying.", file=sys.stderr)
+            return None
+        except RuntimeError as e:
+            print(f"  Runtime error: {e}. Not retrying.", file=sys.stderr)
             return None
 
         try:
