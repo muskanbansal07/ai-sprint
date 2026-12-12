@@ -5,7 +5,7 @@ MAX_MESSAGE_CHARS = 4000
 
 
 class ChatRequest(BaseModel):
-    """Request Model"""
+    """What the client must send to POST /chat."""
     model_config = ConfigDict(str_strip_whitespace=True)
     session_id: str = Field(
         min_length=1, 
@@ -18,6 +18,6 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    """Response Model"""
+    """What POST /chat sends back."""
     reply: str
     session_id: str

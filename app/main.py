@@ -1,32 +1,32 @@
 """chatbot as a web API"""
-import sys
 import asyncio
 import logging
 from functools import lru_cache
 
 from google import genai
-from google.genai import types
-from google.genai import errors
+from google.genai import types, errors
 
-from fastapi import FastAPI
-from fastapi import Depends
-from fastapi import HTTPException
+from fastapi import FastAPI, Depends, HTTPException
 
 from app.models import ChatRequest, ChatResponse
 from app.memory import SessionStore
 from app.config import Settings, get_settings
-from chatbot import SYSTEM_PROMPT, TEMPERATURE, make_user_message, make_model_message
+from chatbot import SYSTEM_PROMPT, TEMPERATURE, make_user_message
 
 app = FastAPI()
 logger = logging.getLogger(__name__)
 GEMINI_TIMEOUT_SECONDS = 30
 
+
 @lru_cache
 def get_store() -> SessionStore:
+    """Create a Global Session Store that can be implemented using Depends."""
     return SessionStore()
+
 
 @lru_cache
 def get_client(settings: Settings = Depends(get_settings)) -> genai.Client:
+    """Create the Gemini client once and resuse for every request. """
     return genai.Client(api_key=settings.gemini_api_key.get_secret_value())
 
 
@@ -65,11 +65,11 @@ async def chat(
             )), timeout=GEMINI_TIMEOUT_SECONDS)
     except TimeoutError:
         logger.warning("Gemini call timed out after %s s", GEMINI_TIMEOUT_SECONDS)
-        raise HTTPException(504, "Gemini took too long.")
+        raise HTTPException(504, "The AI Service took too long.")
     except errors.ClientError as e:
         logger.error("Gemini Client Error: %s", e)
         if e.code == 429:
-            raise HTTPException(503, "API did not give a response. Try again in a few seconds.")
+            raise HTTPException(503, "The AI Service is busy. Please try again in a minute.")
         raise HTTPException(500, "Server misconfigured")
     except errors.ServerError as e:
         logger.error("AI Service Unavailable: %s", e)
@@ -90,9 +90,10 @@ async def chat(
 
 @app.delete("/chat/{session_id}")
 def reset_chat(session_id: str, store: SessionStore = Depends(get_store)):
-    value = store.reset(session_id=session_id)
-    if value:
-        return {"status": "ok"}
+    """Delete a session's history. 404 if it never existed."""
+    existed = store.reset(session_id=session_id)
+    if existed:
+        return {"status": "reset"}
     raise HTTPException(404, "No session associated with this session id")
 
 
