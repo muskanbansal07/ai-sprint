@@ -111,11 +111,15 @@ def extract(client: genai.Client, model: str, posting_text: str) -> JobPosting |
             raw = call_llm(client, model, contents)
         except errors.APIError as e:
             if e.code == 429 or e.code >= (500):
-                wait = 2 ** (attempt - 1)
-                print(f"API error {e.code}, retrying in {wait}s...", file=sys.stderr)
-                time.sleep(wait)
+                if attempt < MAX_ATTEMPTS:
+                    wait = 2 ** (attempt - 1)
+                    print(f"API error {e.code}, retrying in {wait}s...", file=sys.stderr)
+                    time.sleep(wait)
                 continue
             print(f"  API error {e.code}: {e.message}. Not retrying.", file=sys.stderr)
+            return None
+        except RuntimeError as e:
+            print(f"  Runtime error: {e}. Not retrying.", file=sys.stderr)
             return None
 
         try:
