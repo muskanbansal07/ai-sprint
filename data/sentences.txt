@@ -1,0 +1,56 @@
+# 50 sentences, 5 topics x 10. Lines starting with # are comments and are skipped.
+# --- cooking ---
+Simmer the tomatoes with garlic for twenty minutes to make a rich pasta sauce.
+Soak the rajma overnight so the beans cook evenly in the pressure cooker.
+A cast iron pan holds heat well, which gives steak a good crust.
+Add a pinch of salt to boiling water before you drop in the pasta.
+Let the bread dough rise in a warm place until it doubles in size.
+Fresh coriander should be added at the end so it keeps its flavour.
+Roasting cumin seeds in a dry pan brings out their nutty aroma.
+Overmixing muffin batter makes the muffins tough and chewy.
+Store cut onions in an airtight container in the fridge.
+I do not enjoy spicy food, so I skip the green chillies.
+# --- cricket ---
+The opener scored a century off just ninety balls.
+Rain stopped play after the second session on day three.
+A leg spinner turns the ball from the batter's leg side to off side.
+The captain chose to bowl first because the pitch looked green.
+India won the series after chasing down the target in the final over.
+A wicketkeeper must stay low to catch edges from fast bowlers.
+The umpire reviewed the run out using the third umpire's replay.
+Test matches can last five days and still end in a draw.
+The fast bowler took five wickets in the first innings.
+The fielding side appealed for lbw but the decision was not out.
+# --- space ---
+Mars looks red because its surface is covered in iron oxide dust.
+A light year measures distance, not time.
+The James Webb telescope observes the universe in infrared light.
+Chandrayaan-3 landed near the Moon's south pole in 2023.
+Black holes bend light so strongly that nothing escapes past the event horizon.
+Saturn's rings are made mostly of ice chunks and rock.
+Astronauts on the space station see about sixteen sunrises a day.
+Jupiter is the largest planet in our solar system.
+A comet grows a glowing tail as it gets close to the Sun.
+Rockets need to reach about eight kilometres per second to stay in orbit.
+# --- money ---
+An emergency fund should cover three to six months of expenses.
+Compound interest means you earn returns on your earlier returns.
+A credit card bill paid in full each month avoids interest charges.
+Index funds spread your money across many companies at a low cost.
+Inflation slowly reduces what your savings can buy.
+A SIP invests a fixed amount in a mutual fund every month.
+Your credit score drops if you miss loan repayments.
+Diversifying investments lowers the risk of losing everything at once.
+Fixed deposits give a guaranteed return but usually beat inflation only slightly.
+Track your spending for a month to see where the money actually goes.
+# --- customer support ---
+To reset your password, open Settings and tap Security.
+Refunds are sent back to the original payment method within seven days.
+Error E-1043 means the payment gateway timed out during checkout.
+Error E-2210 appears when the delivery address is outside our service area.
+You can cancel an order any time before it is shipped.
+Order ORD-88412 was delayed because of a warehouse stock issue.
+Two-factor authentication adds a one-time code to every login.
+Our support team is available from 9 AM to 9 PM every day.
+Changing your email address requires confirming a link sent to the new inbox.
+The app does not support payments with cryptocurrency.
