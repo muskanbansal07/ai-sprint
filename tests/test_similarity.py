@@ -1,9 +1,11 @@
 """Tests for similarity.py."""
 import math
 
+import numpy as np
+
 import pytest
 
-from similarity import cosine_similarity
+from similarity import cosine_similarity, normalize_rows, top_k
 
 
 def test_identical_vectors_score_one():
@@ -49,4 +51,56 @@ def test_zero_vector_raises(a, b):
 def test_different_shapes_raise():
     with pytest.raises(ValueError, match="shape"):
         cosine_similarity([1, 2], [1, 2, 4])
+
+
+
+def test_normalize_rows_gives_unit_length_rows():
+    result = normalize_rows([[3, 4], [1, 0]])
+    assert np.linalg.norm(result, axis=1) == pytest.approx([1, 1])
+
+def test_normalize_rows_keeps_direction():
+    result = normalize_rows([[3, 4]])
+    assert result[0] == pytest.approx([0.6, 0.8])
+
+def test_normalize_rows_zero_row_raises():
+        with pytest.raises(ValueError, match="zero"):
+            normalize_rows([[3, 4], [0, 0]])
+
+def test_normalize_rows_does_not_change_input():
+    original = np.array([[3.0, 4.0]])
+    before = original.copy()
+    normalize_rows(original)
+    assert np.array_equal(original, before)
+
+
+INDEX = [[1.0, 0.0],   # row 0 = [1, 0, 0.6]
+         [0.0, 1.0],   # row 1 = [0, 1, 0.8]
+         [0.6, 0.8]]   # row 2 = [0.6, 0.8, 1]
+
+
+def test_top_k_returns_best_rows_in_order():
+    result = top_k([1, 0], INDEX, k=2)
+    assert result == [(0, pytest.approx(1.0)), (2, pytest.approx(0.6))]
+
+def test_top_k_normalizes_the_query():
+    result = top_k([5, 0], INDEX, k=2)
+    assert result == [(0, pytest.approx(1.0)), (2, pytest.approx(0.6))]
+
+def test_top_k_zero_query_raises():
+    with pytest.raises(ValueError, match="zero"):
+        top_k([0, 0], INDEX, k=2)
+
+def test_top_k_with_k_bigger_than_rows_returns_all():
+    result = top_k([1, 0], INDEX, k=10)
+    assert result == [(0, pytest.approx(1.0)), (2, pytest.approx(0.6)), (1, pytest.approx(0.0))]
+
+def test_top_k_k_zero_raises():
+    with pytest.raises(ValueError, match="at least 1"):
+        top_k([1, 0], INDEX, k=0)
+
+def test_top_k_wrong_query_length_raises():
+    with pytest.raises(ValueError, match="shape"):
+        top_k([1, 0, 0], INDEX, k=2)
+
+
 
