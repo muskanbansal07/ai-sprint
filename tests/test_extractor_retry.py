@@ -60,7 +60,7 @@ def test_good_first_reply_needs_one_call(fake_llm, fake_sleep):
 def test_bad_json_then_good_retries_once(fake_llm, fake_sleep):
     fake_llm.side_effect = [BAD_JSON, GOOD_JSON]
     result = run_extract()
-    assert result is not None
+    assert result.company == "Acme"
     assert fake_llm.call_count == 2
     fake_sleep.assert_not_called()
 

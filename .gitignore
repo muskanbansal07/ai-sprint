@@ -14,3 +14,6 @@ wheels/
 
 # editor extension files
 .github/modernize/
+
+#macOS
+.DS_Store

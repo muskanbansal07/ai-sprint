@@ -21,10 +21,11 @@ class SessionStore:
 
     def add_exchange(self, session_id: str, user_text: str, model_text: str) -> None:
         """Store the user's message, the model's reply then trim."""
-        self._sessions.setdefault(session_id, []).append(make_user_message(user_text))
-        self._sessions.setdefault(session_id, []).append(make_model_message(model_text))
+        history = self._sessions.setdefault(session_id, [])
+        history.append(make_user_message(user_text))
+        history.append(make_model_message(model_text))
 
-        self._sessions[session_id] = self._sessions[session_id][-(self.max_turns * 2):]
+        self._sessions[session_id] = history[-(self.max_turns * 2):]
 
     def reset(self, session_id: str) -> bool:
         """Clear session history"""
