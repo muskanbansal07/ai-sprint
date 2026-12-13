@@ -22,3 +22,23 @@
 # It is a help message for the person running the script. It tells them the correct way to use it, when they forgot to give a file.
 
 # model_dump_json is the reverse of model_validate_json: It turns a JobPosting object back into a JSON string.
+
+## Day 4: bugs my tests found
+
+1. **wrap_posting tag smuggling.** Single-pass `.replace("</posting>", "")` was beaten by
+   `"</pos</posting>ting>"`: removing the inner tag glues the outer pieces into a new
+   `</posting>`. Caps (`</POSTING>`) and spaces (`< /posting >`) also slipped through.
+   Fix: regex `<\s*/?\s*posting\s*>` with IGNORECASE, removed in a while-loop until none
+   remain. The loop always ends because every pass makes the string shorter.
+
+2. **Wasted final backoff.** extract() slept after the LAST failed attempt and printed
+   "retrying in 4s" even though no retry came. Fix: only wait if `attempt < MAX_ATTEMPTS`.
+   Waits are now [1, 2], not [1, 2, 4]. Found with a fake sleep that records its waits.
+
+3. **Empty reply crashed extract().** When the model returned no text, a RuntimeError
+   escaped and crashed the caller. Fix: catch RuntimeError, log it, return None
+   (no retry: an empty reply is not a transient error).
+
+4. **Not a bug (confirmed by test):** a whitespace-only message gets a 422, because
+   `str_strip_whitespace=True` strips "   " to "" BEFORE `min_length=1` checks it.
+
