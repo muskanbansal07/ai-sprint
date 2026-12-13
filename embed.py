@@ -1,8 +1,4 @@
-"""Day 5 Build C: embed the sentences ONCE and cache the vectors on disk.
-
-Run: uv run python embed.py
-Second run must NOT call the API (it loads the cache).
-"""
+"""Embed the sentences ONCE and cache the vectors on disk."""
 
 import hashlib
 import json
