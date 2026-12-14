@@ -63,3 +63,35 @@ model_dump_json is the reverse of model_validate_json: It turns a JobPosting obj
 - Scores live in a narrow band: best real match 0.776, pure junk ~0.55-0.60. Close scores
   (0.686 vs 0.680) are basically ties. Thresholds must be tuned on test data, not guessed.
 
+
+## Day 6: pgvector + ingestion
+
+### Setup
+- Start the DB: `docker compose up -d` (Postgres 18 + pgvector 0.8.7). Port 5433 on the Mac -> 5432 in the container, so it can't clash with a local Postgres.
+- Create tables: `docker compose exec -T db psql -U documind -d documind -v ON_ERROR_STOP=1 < schema.sql`
+- Ingest: `uv run python ingest.py` (1 Gemini call). Search: `uv run python retrieve.py "question"` (1 call).
+
+### Observations
+- Document id is 2, not 1: the Part B test insert used id 1 and was rolled back. Rows roll back, the id counter does not. Gaps in ids are normal.
+- `np.array_equal(vec, back)` was False: pgvector stores float32 (~7 digits), we sent float64, so values were rounded. Compare floats with a tolerance (`np.allclose`, `pytest.approx`).
+- "how much does it cost if I return a book late" -> top hit page 1, distance 0.281 (late returns chunk), with no shared keywords. 2nd hit was the chunk just before it, helped by the 50-char overlap.
+- Re-running ingest prints "already ingested (document 2), skipping": content_hash check works, 0 API calls.
+
+### Known limitations (on purpose, fix later)
+- Header "Central Library Guide" and footer "Page N of 4" stay in the chunks (removing them safely risks over-cleaning).
+- Fixed-size chunks cut mid-word ("ust carry..."). Recursive splitting would fix it.
+- A real hyphenated word at a line end gets joined (Wi-\nFi -> WiFi).
+- Partly scanned PDFs: empty pages are skipped silently. Should warn with the page numbers.
+- Hash is of the file's bytes, so code changes (cleaning, chunk size) are not noticed. To re-ingest: `DELETE FROM documents WHERE id = N;` (cascade removes chunks), then ingest again. Better: store a pipeline version.
+- Embedding before inserting matters: with autocommit, a failed embed after the document INSERT would leave an orphan row that makes ingest skip that PDF forever.
+
+### Bugs I hit (patterns to watch)
+- Used the old variable after creating a new one (raw vs text, texts vs text).
+- Overwrote a function name with a string (clean_text = ...).
+- Called a function but didn't store the result.
+- append outside the loop / after the raise.
+- File imported itself (circular import); import from where a name is defined.
+- Tuple double indexing: first [ ] picks the tuple, second picks inside it.
+- Glued SQL strings need a space at the end of each piece.
+- Ran an unsaved file. Sent code without running it.
+
