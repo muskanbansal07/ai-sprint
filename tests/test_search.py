@@ -54,7 +54,7 @@ def tmp_cache(tmp_path, monkeypatch):
     """Point the cache files at a temp folder, so tests never touch your real data/cache."""
     monkeypatch.setattr(embed, "CACHE_PATH", tmp_path / "embeddings.npy")
     monkeypatch.setattr(embed, "META_PATH", tmp_path / "embeddings_meta.json")
-
+    
 def test_embed_texts_makes_one_call_for_all(fake_client):
     vectors = embed_texts(fake_client, DOCS, "RETRIEVAL_DOCUMENT")
     calls = fake_client.models.calls
