@@ -20,7 +20,7 @@ def file_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_chunks(pages: tuple[int, str], size: int, overlap: int) -> list[tuple[int, int, str]]:
+def build_chunks(pages: list[tuple[int, str]], size: int, overlap: int) -> list[tuple[int, int, str]]:
     """Output a (page_number, chunk_index, content) tuple per chunk, for the whole document."""
     chunk_index = 0
     chunks = []

@@ -14,6 +14,7 @@ def test_build_chunks_skips_empty_page():
     result = build_chunks(pages, size=300, overlap=50)
     assert result == [(1, 0, "hello"), (3, 1, "world")]
 
+
 def test_ingest_pdf_skips_already_stored_file(tmp_path, monkeypatch):
     path = tmp_path / "doc.pdf"
     path.write_bytes(b"hello world.")
