@@ -20,16 +20,16 @@ def file_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_chunks(pages: list[int, str], size: int, overlap: int) -> list[tuple[int, int, str]]:
+def build_chunks(pages: tuple[int, str], size: int, overlap: int) -> list[tuple[int, int, str]]:
     """Output a (page_number, chunk_index, content) tuple per chunk, for the whole document."""
     chunk_index = 0
-    chunk_list = []
+    chunks = []
 
     for page_number, text in pages:
         for chunk in chunk_text(text, size, overlap):
-            chunk_list.append((page_number, chunk_index, chunk))
+            chunks.append((page_number, chunk_index, chunk))
             chunk_index += 1
-    return chunk_list
+    return chunks
 
 
 def ingest_pdf(conn, client, path: Path) -> int:
@@ -42,7 +42,7 @@ def ingest_pdf(conn, client, path: Path) -> int:
 
     chunks = build_chunks(parse_pdf(path), CHUNK_SIZE, CHUNK_OVERLAP)
 
-    texts = [chunk for page_number, index, chunk in chunks]
+    texts = [chunk for _, _, chunk in chunks]
 
     vectors = normalize_rows(embed_texts(client, texts, "RETRIEVAL_DOCUMENT"))
 
@@ -66,7 +66,8 @@ def main() -> None:
     client = genai.Client(api_key=api_key)
     with get_connection() as conn:
         count = ingest_pdf(conn, client, SAMPLE_PDF)
-        print(count)
+        if count > 0:
+            print(f"Stored {count} chunks from {SAMPLE_PDF.name}.")
 
 if __name__ == "__main__":
     main()
