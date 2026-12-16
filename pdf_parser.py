@@ -26,6 +26,6 @@ def parse_pdf(path) -> list[tuple[int, str]]:
     if not pages:
         raise ValueError(f"No text found at {path}. File may be a scanned PDF that needs OCR.")
     if skipped:
-        logger.warning(f"%s has %d blank pages. The blank pages are: %s", path, len(skipped), skipped)
+        logger.warning("%s has %d blank pages. The blank pages are: %s", path, len(skipped), skipped)
     return pages
     
