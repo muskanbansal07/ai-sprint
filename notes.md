@@ -95,3 +95,31 @@ model_dump_json is the reverse of model_validate_json: It turns a JobPosting obj
 - Glued SQL strings need a space at the end of each piece.
 - Ran an unsaved file. Sent code without running it.
 
+## Day 7 (Dec 15-16): review + catch-up
+
+### Testing traps (tests that pass while checking nothing)
+- `m.fetchone.return_value(7,)` CALLS the mock; to set it, use `= (7,)`.
+- Mock invents any attribute: `assert m.call_list` is always truthy. Use real methods.
+- `m.assert_not_called()` checks by itself (raises or returns None). Never put `assert` in front.
+- A test with no assert can't fail. Always see it go RED once before trusting green.
+- `pytest.raises(ValueError)` without `match=` passes on ANY ValueError, even the wrong one.
+
+### Patching
+- Patch where the name is USED: `monkeypatch.setattr("ingest.embed_texts", fake)`. Dot, not slash.
+- `from x import f` makes a second name; patching `x.f` doesn't move `ingest.f`.
+- If a function takes its dependency as a parameter (conn, client), pass a fake instead (DI).
+
+### Logging
+- `caplog` + `caplog.at_level(logging.WARNING)` captures logs; check `caplog.text`.
+- `logger.warning("%s has %d blank pages: %s", path, n, pages)`, not an f-string:
+  log tools group by template, and formatting happens only if shown.
+- Warn about PARTIAL failures (some blank pages); raise on TOTAL failure (no text).
+
+### Design
+- Byte hash sees input changes, never code changes -> store PIPELINE_VERSION per document.
+- Embed first, then insert doc + chunks in ONE short transaction (no orphan rows).
+- 4 workers = 4 separate memories. A Python global doesn't fix it; Redis/Postgres does.
+- Full history every call: per-call cost O(n), total cost O(n^2). Window cap -> O(n).
+- Constrained decoding blocks tokens that break the schema; no nullable field -> model invents a value.
+- Different embedding models = different spaces, even with the same dimensions.
+- Negation: bi-encoder squeezes topic into one vector; fix = cross-encoder rerank of top-k.

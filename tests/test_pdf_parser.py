@@ -1,7 +1,7 @@
-import pytest
-
+import logging
 from pathlib import Path
 
+import pytest
 from pypdf import PdfWriter
 
 from pdf_parser import clean_text, parse_pdf
@@ -38,6 +38,7 @@ def test_parse_pdf_joins_hyphenated_words():
     assert "library under any" in result[0][1]
     assert "soundproof" in result[2][1]
 
+
 def test_parse_pdf_raises_for_pdf_without_text(tmp_path):
     writer = PdfWriter()
     writer.add_blank_page(width=200, height=200)
@@ -45,3 +46,9 @@ def test_parse_pdf_raises_for_pdf_without_text(tmp_path):
     writer.write(blank_pdf)
     with pytest.raises(ValueError, match="OCR"):
         parse_pdf(blank_pdf)
+
+
+def test_parse_pdf_warns_about_blank_pages(caplog):
+    with caplog.at_level(logging.WARNING):
+        parse_pdf(SAMPLE_PDF)
+    assert "[3]" in caplog.text
