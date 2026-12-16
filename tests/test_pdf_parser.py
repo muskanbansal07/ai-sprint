@@ -1,5 +1,7 @@
 import pytest
 
+import logging
+
 from pathlib import Path
 
 from pypdf import PdfWriter
@@ -45,3 +47,8 @@ def test_parse_pdf_raises_for_pdf_without_text(tmp_path):
     writer.write(blank_pdf)
     with pytest.raises(ValueError, match="OCR"):
         parse_pdf(blank_pdf)
+
+def test_parse_pdf_warns_about_blank_pages(caplog):
+    with caplog.at_level(logging.WARNING):
+        parse_pdf(SAMPLE_PDF)
+    assert "[3]" in caplog.text
